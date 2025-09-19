@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from pathlib import Path
 from urllib.parse import urljoin
 
 import httpx
@@ -14,6 +15,7 @@ from .scraper import BASE_URL, DEFAULT_HEADERS, LetterboxdError, fetch_user_revi
 
 MEMBER_CATEGORY_PATTERN = re.compile(r"^[a-z0-9\-]+$", re.IGNORECASE)
 STAT_NUMBER_PATTERN = re.compile(r"[\d,]+")
+DEFAULT_TIMEOUT = httpx.Timeout(60.0, connect=15.0)
 
 
 class MemberScrapeError(LetterboxdError):
@@ -50,7 +52,7 @@ async def fetch_members(
         client = httpx.AsyncClient(
             headers=DEFAULT_HEADERS,
             follow_redirects=True,
-            timeout=httpx.Timeout(20.0, connect=10.0),
+            timeout=DEFAULT_TIMEOUT,
         )
         close_client = True
 
@@ -65,7 +67,7 @@ async def fetch_members(
                 break
             visited_paths.add(next_path)
 
-            response = await client.get(urljoin(BASE_URL, next_path))
+            response = await client.get(urljoin(BASE_URL, next_path), timeout=DEFAULT_TIMEOUT)
             response.raise_for_status()
 
             soup = BeautifulSoup(response.text, "html.parser")
@@ -158,25 +160,6 @@ def _parse_number_from_text(text: str | None) -> int | None:
         return int(number)
     except ValueError:
         return None
-
-
-def save_members_to_parquet(members: Iterable[Member], path: str | Path) -> Path:
-    """Persist member summaries to a Parquet file."""
-
-    destination = Path(path)
-    records = [member.model_dump(mode="json") for member in members]
-    table = pa.Table.from_pylist(records, schema=MEMBER_TABLE_SCHEMA)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(table, destination)
-    return destination
-
-
-def load_members_from_parquet(path: str | Path) -> list[Member]:
-    """Load members from a Parquet file."""
-
-    source = Path(path)
-    table = pq.read_table(source)
-    return [Member(**row) for row in table.to_pylist()]
 
 
 def select_top_members(

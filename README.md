@@ -61,3 +61,51 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+## End-to-end dataset pipeline
+The `letterboxd_recs.pipeline.build_top_user_review_datasets` helper orchestrates the full flow of
+1. pulling a member directory segment,
+2. selecting the top reviewers,
+3. scraping their reviews, and
+4. writing everything to Parquet (optionally enriched with TMDB metadata when `tmdb_api_key` is supplied).
+
+```python
+import asyncio
+import os
+
+from letterboxd_recs.pipeline import build_top_user_review_datasets
+
+
+async def main() -> None:
+    paths = await build_top_user_review_datasets(
+        category="popular",
+        member_pages=5,
+        top_n=10,
+        review_pages=3,
+        output_dir="data",
+        tmdb_api_key=os.getenv("TMDB_API_KEY"),
+    )
+    print(paths)
+
+
+asyncio.run(main())
+```
+
+When an API key is provided the pipeline also emits `movies_{category}_top{n}.parquet` using TMDB search + detail endpoints.
+
+### Make target with progress output
+To run the pipeline with progress logs and defaults for the top 10 users, rely on the provided Make target (loads variables from `.env` when present):
+
+```
+make top-users TOP_N=10 CATEGORY=popular OUTPUT_DIR=data
+```
+
+Under the hood this invokes the Click CLI:
+
+```
+uv run letterboxd-recs-cli collect-top-users --category popular --top-n 10 --output-dir data
+```
+
+Pass extra flags through `TOP_USERS_EXTRA`, e.g. `TOP_USERS_EXTRA="--member-pages 5 --review-pages 2"`.
+
+The CLI caches member directories in `users_{category}.parquet`; reruns reuse the snapshot unless you pass `--refresh-members`. Enable or disable tqdm progress bars with `--tqdm` / `--no-tqdm`.

@@ -8,3 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+.env
+
+# Cache files
+.ruff_cache/
+.uv_cache/
