@@ -1,0 +1,28 @@
+[project]
+name = "letterboxd-recs"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "beechhceeb", email = "anthony.beech@mpb.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.13.5",
+    "fastapi>=0.116.2",
+    "httpx>=0.28.1",
+    "uvicorn[standard]>=0.35.0",
+    "pyarrow>=18.0.0",
+]
+
+[project.scripts]
+letterboxd-recs = "letterboxd_recs:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.13.1",
+]
